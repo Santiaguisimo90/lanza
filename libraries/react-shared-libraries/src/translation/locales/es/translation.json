@@ -1198,5 +1198,11 @@
   "home_manage": "Administrar",
   "home_disabled": "Deshabilitado",
   "home_reconnect_short": "Reconectar",
-  "home_disabled_note": "Los canales deshabilitados no publican."
+  "home_disabled_note": "Los canales deshabilitados no publican.",
+  "tiktok_posting_as": "Vas a publicar en la cuenta de TikTok",
+  "tiktok_max_duration": "Duración máxima del video en segundos:",
+  "tiktok_cannot_post": "TikTok no permite publicar en esta cuenta ahora. Inténtalo más tarde o vuelve a conectar el canal.",
+  "tiktok_choose_one_disclosure": "Para publicar elige \"Tu marca\", \"Contenido de marca\" o ambas.",
+  "tiktok_branded_not_private": "El contenido de marca no puede ser privado. Elige quién puede ver el video.",
+  "tiktok_processing_time": "Después de publicar, TikTok puede tardar unos minutos en mostrar el contenido en tu perfil."
 }

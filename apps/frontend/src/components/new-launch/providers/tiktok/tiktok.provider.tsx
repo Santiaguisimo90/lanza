@@ -1,9 +1,8 @@
 'use client';
 
-import {
-  FC,
-  useMemo,
-} from 'react';
+import { FC, useEffect, useMemo } from 'react';
+import useSWR from 'swr';
+import { useCustomProviderFunction } from '@gitroom/frontend/components/launches/helpers/use.custom.provider.function';
 import {
   PostComment,
   withProvider,
@@ -20,10 +19,24 @@ import { TiktokPreview } from '@gitroom/frontend/components/new-launch/providers
 import { TikTokMusicSelector } from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.music';
 import { TikTokLocationSelector } from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.location';
 
+// Only the Content Posting API ("tiktok") exposes what the account allows
+const useCreatorInfo = () => {
+  const { integration } = useIntegration();
+  const customFunc = useCustomProviderFunction();
+  return useSWR(
+    integration?.identifier === 'tiktok'
+      ? `tiktok-creator-${integration.id}`
+      : null,
+    () => customFunc.get('creatorInfo'),
+    { revalidateOnFocus: false }
+  );
+};
+
 const TikTokSettings: FC<{
   values?: any;
 }> = (props) => {
-  const { watch, register } = useSettings();
+  const { watch, register, setValue } = useSettings();
+  const { data: creator } = useCreatorInfo();
   const { value, integration } = useIntegration();
   const t = useT();
 
@@ -44,6 +57,17 @@ const TikTokSettings: FC<{
   const brand_content_toggle = watch('brand_content_toggle');
   const content_posting_method = watch('content_posting_method');
   const isUploadMode = content_posting_method === 'UPLOAD';
+
+  const privacy_level = watch('privacy_level');
+
+  // Interactions the account has turned off cannot stay selected
+  useEffect(() => {
+    if (creator?.commentDisabled) setValue('comment', false);
+    if (creator?.duetDisabled) setValue('duet', false);
+    if (creator?.stitchDisabled) setValue('stitch', false);
+  }, [creator]);
+  const blocked = (off?: boolean) =>
+    clsx(off && 'opacity-40 pointer-events-none');
 
   // TikTok ignores every setting except the title / content when the posting
   // method is UPLOAD, so we hide them rather than pretend they apply. The fields
@@ -82,7 +106,10 @@ const TikTokSettings: FC<{
       value: 'SELF_ONLY',
       label: t('self_only', 'Self only'),
     },
-  ];
+  ].filter(
+    (item) =>
+      !creator?.privacyOptions || creator.privacyOptions.includes(item.value)
+  );
   const contentPostingMethod = [
     {
       value: 'DIRECT_POST',
@@ -113,6 +140,27 @@ const TikTokSettings: FC<{
   return (
     <div className="flex flex-col">
       {/*<CheckTikTokValidity picture={props?.values?.[0]?.image?.[0]?.path} />*/}
+      {creator?.nickname && (
+        <div className="text-[14px] mb-[18px]">
+          {t('tiktok_posting_as', 'Posting to the TikTok account')}{' '}
+          <strong>{creator.nickname}</strong>
+          {creator.username ? ` (@${creator.username})` : ''}
+          {isVideo && creator.maxDurationSeconds ? (
+            <div>
+              {t('tiktok_max_duration', 'Maximum video length in seconds:')}{' '}
+              {creator.maxDurationSeconds}
+            </div>
+          ) : null}
+        </div>
+      )}
+      {creator?.error && (
+        <div className="text-[14px] mb-[18px] text-red-600">
+          {t(
+            'tiktok_cannot_post',
+            'TikTok does not allow this account to post right now. Try again later or reconnect the channel.'
+          )}
+        </div>
+      )}
       {tiktokRestrictionNotice && (
         <div className="bg-tableBorder p-[10px] mb-[18px] rounded-[10px] flex gap-[10px] items-start text-[13px] text-balance">
           <div className="shrink-0 mt-[2px]">
@@ -143,7 +191,11 @@ const TikTokSettings: FC<{
         >
           <option value="">{t('select', 'Select')}</option>
           {privacyLevel.map((item) => (
-            <option key={item.value} value={item.value}>
+            <option
+              key={item.value}
+              value={item.value}
+              disabled={brand_content_toggle && item.value === 'SELF_ONLY'}
+            >
               {item.label}
             </option>
           ))}
@@ -228,22 +280,26 @@ const TikTokSettings: FC<{
           {t('tiktok_video_features', 'Video features')}
         </div>
         <div className="flex gap-[40px]">
-          <Checkbox
-            variant="hollow"
-            label={t('label_duet', 'Allow Duet')}
-            disabled={isUploadMode}
-            {...register('duet', {
-              value: false,
-            })}
-          />
-          <Checkbox
-            label={t('label_stitch', 'Allow Stitch')}
-            variant="hollow"
-            disabled={isUploadMode}
-            {...register('stitch', {
-              value: false,
-            })}
-          />
+          <div className={clsx(isTitle && 'hidden', blocked(creator?.duetDisabled))}>
+            <Checkbox
+              variant="hollow"
+              label={t('label_duet', 'Allow Duet')}
+              disabled={isUploadMode}
+              {...register('duet', {
+                value: false,
+              })}
+            />
+          </div>
+          <div className={clsx(isTitle && 'hidden', blocked(creator?.stitchDisabled))}>
+            <Checkbox
+              label={t('label_stitch', 'Allow Stitch')}
+              variant="hollow"
+              disabled={isUploadMode}
+              {...register('stitch', {
+                value: false,
+              })}
+            />
+          </div>
           <Checkbox
             label={t('video_made_with_ai', 'Video made with AI')}
             variant="hollow"
@@ -255,14 +311,16 @@ const TikTokSettings: FC<{
         </div>
         <hr className="my-[15px] mb-[25px] border-tableBorder" />
         <div className="flex flex-col gap-[20px]">
-          <Checkbox
-            label={t('label_comments', 'Allow Comments')}
-            variant="hollow"
-            disabled={isUploadMode}
-            {...register('comment', {
-              value: false,
-            })}
-          />
+          <div className={blocked(creator?.commentDisabled)}>
+            <Checkbox
+              label={t('label_comments', 'Allow Comments')}
+              variant="hollow"
+              disabled={isUploadMode}
+              {...register('comment', {
+                value: false,
+              })}
+            />
+          </div>
           <Checkbox
             variant="hollow"
             label={t('label_disclose_video_content', 'Disclose Video Content')}
@@ -347,6 +405,22 @@ const TikTokSettings: FC<{
             )}
           </div>
         </div>
+        {disclose && !brand_organic_toggle && !brand_content_toggle && (
+          <div className="text-[14px] text-red-600">
+            {t(
+              'tiktok_choose_one_disclosure',
+              'Choose "Your brand", "Branded content" or both to publish.'
+            )}
+          </div>
+        )}
+        {brand_content_toggle && privacy_level === 'SELF_ONLY' && (
+          <div className="text-[14px] text-red-600">
+            {t(
+              'tiktok_branded_not_private',
+              'Branded content cannot be private. Choose who can see this video.'
+            )}
+          </div>
+        )}
         <div className="my-[10px] text-[14px] text-balance">
           {t(
             'by_posting_you_agree_to_tiktoks',
@@ -371,6 +445,12 @@ const TikTokSettings: FC<{
           >
             {t('music_usage_confirmation', 'Music Usage Confirmation')}
           </a>
+          <div className="mt-[8px]">
+            {t(
+              'tiktok_processing_time',
+              'After publishing, TikTok may take a few minutes to show the content on your profile.'
+            )}
+          </div>
         </div>
       </div>
     </div>

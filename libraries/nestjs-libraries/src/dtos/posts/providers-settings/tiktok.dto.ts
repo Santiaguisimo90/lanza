@@ -1,5 +1,6 @@
 import {
-  IsBoolean, ValidateIf, IsIn, IsString, MaxLength, IsOptional, IsDefined, IsNumber, Min, Max, ValidateNested
+  IsBoolean, ValidateIf, IsIn, IsString, MaxLength, IsOptional, IsDefined, IsNumber, Min, Max, ValidateNested,
+  Validate, ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { JSONSchema } from 'class-validator-jsonschema';
@@ -58,6 +59,26 @@ export class TikTokLocation {
   address?: string;
 }
 
+// TikTok's rules for commercial content: a disclosed post says whose brand it
+// promotes, and branded content cannot be private
+@ValidatorConstraint({ name: 'tiktokCommercialContent' })
+class TikTokCommercialContent implements ValidatorConstraintInterface {
+  validate(branded: boolean, args: ValidationArguments) {
+    const post = args.object as TikTokDto;
+    if (post.content_posting_method === 'UPLOAD') {
+      return true;
+    }
+    if (branded && post.privacy_level === 'SELF_ONLY') {
+      return false;
+    }
+    return !post.disclose || branded || post.brand_organic_toggle;
+  }
+
+  defaultMessage() {
+    return 'Commercial content: choose "Your brand" or "Branded content". Branded content cannot be private.';
+  }
+}
+
 // TikTok only honors most of these settings on a DIRECT_POST. With
 // content_posting_method=UPLOAD the media lands in the user's TikTok inbox as a
 // draft, and TikTok's inbox/upload endpoints accept nothing but the title /
@@ -69,6 +90,14 @@ export class TikTokLocation {
 // Fields stay required here (existing clients depend on it); the constraints are
 // documented, not enforced.
 export class TikTokDto {
+  @IsBoolean()
+  @IsOptional()
+  @JSONSchema({
+    description:
+      'Set when the post promotes goods or services. Then brand_organic_toggle or brand_content_toggle must be true.',
+  })
+  disclose?: boolean;
+
   @ValidateIf((p) => p.title)
   @MaxLength(90)
   @JSONSchema({
@@ -130,6 +159,7 @@ export class TikTokDto {
     description:
       'Applied only when content_posting_method=DIRECT_POST. Ignored by TikTok on UPLOAD.',
   })
+  @Validate(TikTokCommercialContent)
   brand_content_toggle: boolean;
 
   @IsBoolean()
