@@ -15,7 +15,9 @@ i18next
   )
   .init({
     supportedLngs: languages,
-    fallbackLng,
+    // English never borrows Spanish: a missing key falls to the English default
+    // written in the component
+    fallbackLng: { en: ['en'], default: [fallbackLng] },
     lng: undefined,
     fallbackNS: defaultNS,
     defaultNS,
