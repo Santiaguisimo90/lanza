@@ -64,3 +64,8 @@ i18n.cache
 apps/frontend/public/g.js
 
 deploy/.env
+
+# Notas internas y cache local: este repositorio es publico
+/memory.md
+/deploy/docs/PENDIENTES_SANTIAGO.md
+.wrangler/
