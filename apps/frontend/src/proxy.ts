@@ -43,7 +43,23 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(`/auth/login-required`, nextUrl.href));
   }
 
+  // Lanza public site: visitors without a session see what the service is, and
+  // the legal pages are open to everyone
+  if (nextUrl.pathname === '/terminos' || nextUrl.pathname === '/privacidad') {
+    return NextResponse.rewrite(
+      new URL(`/sitio${nextUrl.pathname}.html`, nextUrl.href)
+    );
+  }
   if (
+    nextUrl.pathname === '/' &&
+    !authCookie &&
+    !nextUrl.searchParams.has('org')
+  ) {
+    return NextResponse.rewrite(new URL('/sitio/index.html', nextUrl.href));
+  }
+
+  if (
+    nextUrl.pathname.startsWith('/sitio/') ||
     nextUrl.pathname.startsWith('/uploads/') ||
     nextUrl.pathname.startsWith('/p/') ||
     nextUrl.pathname.startsWith('/provider/') ||

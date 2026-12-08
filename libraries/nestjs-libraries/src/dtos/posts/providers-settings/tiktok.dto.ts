@@ -77,6 +77,7 @@ export class TikTokDto {
   })
   title: string;
 
+  @ValidateIf((o) => o.content_posting_method !== 'UPLOAD')
   @IsIn([
     'PUBLIC_TO_EVERYONE',
     'MUTUAL_FOLLOW_FRIENDS',
