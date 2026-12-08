@@ -76,6 +76,8 @@ services:
       X_API_SECRET: ${X_API_SECRET:-}
       TIKTOK_CLIENT_ID: ${TIKTOK_CLIENT_ID:-}
       TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET:-}
+      # La segunda opcion de TikTok (API para Negocios) no esta configurada: se oculta
+      HIDDEN_PROVIDERS: ${HIDDEN_PROVIDERS:-tiktok-business}
     volumes:
       - lanza-config:/config/
     mem_limit: 2g
