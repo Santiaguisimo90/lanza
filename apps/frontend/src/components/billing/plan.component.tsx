@@ -24,7 +24,13 @@ const PLANES = [
   },
 ];
 
-const fecha = (ms?: number | null) =>
+const CUENTAS = [
+  { banco: 'Banco Pichincha', cuenta: '2100321749' },
+  { banco: 'Banco del Pacífico', cuenta: '8400784' },
+  { banco: 'Banco Rumiñahui', cuenta: '8032483604' },
+];
+
+const fecha =(ms?: number | null) =>
   ms
     ? new Date(ms).toLocaleDateString('es-EC', {
         day: 'numeric',
@@ -92,16 +98,26 @@ export const PlanComponent: FC = () => {
       <div className="rounded-[12px] border border-fifth p-[20px] text-[14px] flex flex-col gap-[6px]">
         <div className="text-[16px] font-[500]">Cómo activar o renovar</div>
         <div>
-          Escríbenos a{' '}
+          1. Haz una transferencia a cualquiera de estas cuentas (corrientes, a
+          nombre de CONS-INMOBILIARIO-EC S.A.S., RUC 2390638968001):
+        </div>
+        <ul className="list-disc ps-[18px]">
+          {CUENTAS.map((c) => (
+            <li key={c.banco}>
+              <b>{c.banco}</b>: cuenta corriente {c.cuenta}
+            </li>
+          ))}
+        </ul>
+        <div>
+          2. Envía el comprobante a{' '}
           <a
             className="underline"
             href="mailto:facturacion@inmobiliarioec.com?subject=Plan%20de%20Lanza"
           >
             facturacion@inmobiliarioec.com
           </a>{' '}
-          con el correo de tu cuenta y el plan que quieres. Te enviamos los
-          datos para pagar por transferencia y activamos tu plan apenas
-          llegue el pago.
+          con el correo de tu cuenta y el plan que elegiste. Activamos tu plan
+          apenas verifiquemos el pago.
         </div>
         <div className="opacity-70">Precios en dólares, sin impuestos.</div>
       </div>
