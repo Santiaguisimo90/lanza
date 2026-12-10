@@ -13,6 +13,7 @@ interface MenuItemInterface {
   role?: string[];
   hide?: boolean;
   requireBilling?: boolean;
+  manualOk?: boolean;
   onClick?: () => void;
 }
 
@@ -208,6 +209,7 @@ export const useMenuItem = () => {
       path: '/billing',
       role: ['ADMIN', 'SUPERADMIN'],
       requireBilling: true,
+      manualOk: true,
     },
     {
       name: t('settings', 'Settings'),
@@ -264,7 +266,11 @@ export const TopMenu: FC = () => {
                 if (f.hide) {
                   return false;
                 }
-                if (f.requireBilling && !billingEnabled) {
+                if (
+                  f.requireBilling &&
+                  !billingEnabled &&
+                  !(f.manualOk && user?.manualBilling)
+                ) {
                   return false;
                 }
                 if (f.name === 'Billing' && user?.isLifetime) {
@@ -292,7 +298,11 @@ export const TopMenu: FC = () => {
             if (f.hide) {
               return false;
             }
-            if (f.requireBilling && !billingEnabled) {
+            if (
+                  f.requireBilling &&
+                  !billingEnabled &&
+                  !(f.manualOk && user?.manualBilling)
+                ) {
               return false;
             }
             if (f.name === 'Billing' && user?.isLifetime) {

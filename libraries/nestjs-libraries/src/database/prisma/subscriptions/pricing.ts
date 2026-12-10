@@ -40,6 +40,26 @@ export const pricing: PricingInterface = {
     generate_videos: 0,
     clipping_minutes: 0,
   },
+  // Lanza: prueba gratis de 7 dias para cuentas nuevas (solo con MANUAL_BILLING)
+  TRIAL: {
+    current: 'TRIAL',
+    month_price: 0,
+    year_price: 0,
+    channel: 2,
+    image_generation_count: 0,
+    posts_per_month: 30,
+    team_members: false,
+    community_features: false,
+    featured_by_gitroom: false,
+    ai: false,
+    import_from_channels: false,
+    image_generator: false,
+    public_api: false,
+    webhooks: 0,
+    autoPost: false,
+    generate_videos: 0,
+    clipping_minutes: 0,
+  },
   STANDARD: {
     current: 'STANDARD',
     month_price: 29,
@@ -116,4 +136,40 @@ export const pricing: PricingInterface = {
     generate_videos: 60,
     clipping_minutes: 600,
   },
+};
+
+export const TRIAL_DAYS = 7;
+
+// Lanza cobra a mano (MANUAL_BILLING): el plan lo activa un administrador y
+// cancelAt hace de "pagado hasta". Sin suscripcion corre la prueba gratis.
+export const manualPlanState = (
+  subscription:
+    | { subscriptionTier: string; cancelAt?: Date | string | null }
+    | null
+    | undefined,
+  orgCreatedAt: Date | string
+) => {
+  const now = Date.now();
+  if (subscription) {
+    const paidUntil = subscription.cancelAt
+      ? new Date(subscription.cancelAt).getTime()
+      : null;
+    const expired = paidUntil !== null && paidUntil <= now;
+    return {
+      display: subscription.subscriptionTier,
+      effective: expired ? 'FREE' : subscription.subscriptionTier,
+      paidUntil,
+      trialEndsAt: null as number | null,
+      expired,
+    };
+  }
+  const trialEndsAt = new Date(orgCreatedAt).getTime() + TRIAL_DAYS * 86400000;
+  const expired = trialEndsAt <= now;
+  return {
+    display: 'TRIAL',
+    effective: expired ? 'FREE' : 'TRIAL',
+    paidUntil: null as number | null,
+    trialEndsAt,
+    expired,
+  };
 };

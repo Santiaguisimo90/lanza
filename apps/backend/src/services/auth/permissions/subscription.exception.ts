@@ -15,7 +15,10 @@ export class SubscriptionExceptionFilter implements ExceptionFilter {
     const error: { section: Sections; action: AuthorizationActions } =
       exception.getResponse() as any;
 
-    const message = getErrorMessage(error);
+    const message =
+      process.env.MANUAL_BILLING === 'true'
+        ? 'Tu prueba gratis terminó o llegaste al límite de tu plan. Activa o cambia tu plan en la sección Plan.'
+        : getErrorMessage(error);
     const role = ctx.getRequest()?.org?.users?.[0]?.role;
 
     response.status(status).json({

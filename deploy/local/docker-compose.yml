@@ -57,8 +57,14 @@ services:
       ENCRYPTION_PROVIDER: local
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
 
-      EMAIL_FROM_NAME: Lanza
+      # Cobro manual: prueba de 7 dias y plan activado por un administrador (asignar-plan.ps1)
+      MANUAL_BILLING: '${MANUAL_BILLING:-true}'
 
+      # Correo (Resend): sin estas claves no salen correos de activacion ni de clave olvidada
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+$1
       # Apps de desarrollador de cada red (ver PENDIENTES_SANTIAGO.md)
       FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
       FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}

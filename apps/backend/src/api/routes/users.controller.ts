@@ -20,7 +20,10 @@ import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import {
+  manualPlanState,
+  pricing,
+} from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { ApiTags } from '@nestjs/swagger';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details.dto';
@@ -91,18 +94,41 @@ export class UsersController {
     }
 
     const impersonate = req.cookies.impersonate || req.headers.impersonate;
+    const manual = process.env.MANUAL_BILLING === 'true';
+    const plan = manual
+      ? manualPlanState(
+          // @ts-ignore
+          organization?.subscription,
+          // @ts-ignore
+          organization.createdAt
+        )
+      : null;
+
     // @ts-ignore
     return {
       ...user,
       orgId: organization.id,
-      totalChannels: !process.env.STRIPE_PUBLISHABLE_KEY
+      totalChannels: manual
+        ? // @ts-ignore
+          organization?.subscription?.totalChannels ||
+          pricing[plan!.effective].channel
+        : !process.env.STRIPE_PUBLISHABLE_KEY
         ? 10000
         : // @ts-ignore
           organization?.subscription?.totalChannels || pricing.FREE.channel,
-      tier:
-        // @ts-ignore
-        organization?.subscription?.subscriptionTier ||
-        (!process.env.STRIPE_PUBLISHABLE_KEY ? 'ULTIMATE' : 'FREE'),
+      tier: manual
+        ? plan!.display
+        : // @ts-ignore
+          organization?.subscription?.subscriptionTier ||
+          (!process.env.STRIPE_PUBLISHABLE_KEY ? 'ULTIMATE' : 'FREE'),
+      ...(manual
+        ? {
+            manualBilling: true,
+            planExpired: plan!.expired,
+            trialEndsAt: plan!.trialEndsAt,
+            paidUntil: plan!.paidUntil,
+          }
+        : {}),
       // @ts-ignore
       role: organization?.users[0]?.role,
       // @ts-ignore

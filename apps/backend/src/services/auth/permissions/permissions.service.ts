@@ -1,6 +1,6 @@
 import { Ability, AbilityBuilder, AbilityClass } from '@casl/ability';
 import { Injectable } from '@nestjs/common';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { manualPlanState, pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -18,20 +18,24 @@ export class PermissionsService {
     private _integrationService: IntegrationService,
     private _webhooksService: WebhooksService
   ) {}
-  async getPackageOptions(orgId: string) {
+  async getPackageOptions(orgId: string, created_at?: Date) {
     const subscription =
       await this._subscriptionService.getSubscriptionByOrganizationId(orgId);
 
-    const tier =
-      subscription?.subscriptionTier ||
-      (!process.env.STRIPE_PUBLISHABLE_KEY ? 'PRO' : 'FREE');
+    const manual = process.env.MANUAL_BILLING === 'true';
+    const tier = manual
+      ? manualPlanState(subscription, created_at!).effective
+      : subscription?.subscriptionTier ||
+        (!process.env.STRIPE_PUBLISHABLE_KEY ? 'PRO' : 'FREE');
 
     const { channel, ...all } = pricing[tier];
     return {
       subscription,
       options: {
         ...all,
-        ...{ channel: tier === 'FREE' ? channel : -10 },
+        ...{
+          channel: tier === 'FREE' || tier === 'TRIAL' ? channel : -10,
+        },
       },
     };
   }
@@ -49,7 +53,8 @@ export class PermissionsService {
 
     if (
       requestedPermission.length === 0 ||
-      !process.env.STRIPE_PUBLISHABLE_KEY
+      (!process.env.STRIPE_PUBLISHABLE_KEY &&
+        process.env.MANUAL_BILLING !== 'true')
     ) {
       for (const [action, section] of requestedPermission) {
         can(action, section);
@@ -62,7 +67,10 @@ export class PermissionsService {
       });
     }
 
-    const { subscription, options } = await this.getPackageOptions(orgId);
+    const { subscription, options } = await this.getPackageOptions(
+      orgId,
+      created_at
+    );
     for (const [action, section] of requestedPermission) {
       // check for the amount of channels
       if (section === Sections.CHANNEL) {
