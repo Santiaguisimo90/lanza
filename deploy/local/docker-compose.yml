@@ -64,7 +64,8 @@ services:
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-}
       EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-$1
+      EMAIL_FROM_NAME: Lanza
+
       # Apps de desarrollador de cada red (ver PENDIENTES_SANTIAGO.md)
       FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
       FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
