@@ -173,10 +173,7 @@ export class AuthService {
       throw new Error('Invalid provider token');
     }
 
-    const user = await this._userService.getUserByProvider(
-      providerUser.id,
-      provider
-    );
+    const user = await this.findProviderUser(providerUser, provider);
     if (user) {
       return user;
     }
@@ -346,8 +343,8 @@ export class AuthService {
     if (!user) {
       throw new Error('Invalid user');
     }
-    const checkExists = await this._userService.getUserByProvider(
-      user.id,
+    const checkExists = await this.findProviderUser(
+      user,
       provider as Provider
     );
     if (checkExists) {
@@ -367,6 +364,26 @@ export class AuthService {
     }
 
     return { token };
+  }
+
+  // The account of this provider identity; when the provider vouches for the
+  // email, an activated email/password account with that email signs in too
+  private async findProviderUser(
+    providerUser: { id: string; email: string; emailVerified?: boolean },
+    provider: Provider
+  ) {
+    const user = await this._userService.getUserByProvider(
+      providerUser.id,
+      provider
+    );
+    if (user || !providerUser.emailVerified || !providerUser.email) {
+      return user;
+    }
+
+    const localUser = await this._userService.getUserByEmail(
+      providerUser.email
+    );
+    return localUser?.activated ? localUser : null;
   }
 
   private async jwt(user: User) {
